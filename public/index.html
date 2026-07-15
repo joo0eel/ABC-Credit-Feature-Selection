@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ABC Credit Default Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #e2ddd6;
+    --accent: #c17f3e;
+    --accent-light: #f5e8d6;
+    --accent-dark: #8a5520;
+    --text: #1a1612;
+    --muted: #7a7068;
+    --green: #2d7a4f;
+    --green-light: #d6f0e3;
+    --red: #c13e3e;
+    --red-light: #f5d6d6;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+    --sans: 'Outfit', sans-serif;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* Nav */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(247,245,240,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 58px;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
+  .nav-bee { font-size: 22px; }
+  .nav-title { font-family: var(--serif); font-size: 18px; color: var(--text); }
+  .nav-steps { display: flex; gap: 4px; }
+  .nav-step {
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; font-family: var(--mono);
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .nav-step.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-step.done { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); }
+
+  /* Layout */
+  .page { max-width: 960px; margin: 0 auto; padding: 80px 1.5rem 4rem; }
+
+  /* Hero */
+  .hero { padding: 3rem 0 2.5rem; }
+  .hero-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; }
+  .hero h1 { font-family: var(--serif); font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1.1; color: var(--text); margin-bottom: 1rem; }
+  .hero h1 em { color: var(--accent); font-style: italic; }
+  .hero p { font-size: 16px; color: var(--muted); line-height: 1.7; max-width: 520px; }
+
+  /* Steps indicator */
+  .steps-bar { display: flex; align-items: center; gap: 0; margin: 2.5rem 0; }
+  .step-item { display: flex; align-items: center; gap: 8px; }
+  .step-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-family: var(--mono); color: var(--muted);
+    transition: all 0.3s;
+  }
+  .step-circle.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-circle.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .step-label { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .step-label.active { color: var(--text); font-weight: 500; }
+  .step-connector { flex: 1; height: 1px; background: var(--border); margin: 0 12px; min-width: 30px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.8rem; margin-bottom: 1.5rem; }
+  .card-title { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1.2rem; }
+
+  /* Form fields */
+  .field { margin-bottom: 1.2rem; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-family: var(--mono); }
+  .field input[type=number], .field input[type=text], .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 14px; color: var(--text);
+    font-family: var(--mono); font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); background: var(--surface); }
+  .field input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-val { font-family: var(--mono); font-size: 13px; color: var(--accent); min-width: 28px; text-align: right; }
+
+  /* Upload */
+  .upload-zone {
+    border: 1.5px dashed var(--border); border-radius: 12px; padding: 1.5rem;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg);
+  }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-text { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .upload-name { font-size: 12px; color: var(--green); margin-top: 4px; font-family: var(--mono); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 28px; border-radius: 10px; font-family: var(--sans);
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+    border: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: #235f3d; }
+
+  /* Terminal */
+  .terminal { background: #1a1612; border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; }
+  .terminal-bar { background: #2a2420; padding: 10px 16px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .terminal-title { font-family: var(--mono); font-size: 11px; color: #7a6e66; margin-left: 4px; }
+  .terminal-body { font-family: var(--mono); font-size: 12px; line-height: 1.8; padding: 1.2rem 1.5rem; max-height: 260px; overflow-y: auto; color: #c8b99a; }
+  .log-iter { color: #7dd3fc; }
+  .log-warn { color: #fbbf24; }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-top { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .progress-label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .progress-pct { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  .progress-track { background: var(--surface2); border-radius: 99px; height: 5px; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  @media(max-width:640px){ .stats-grid { grid-template-columns: repeat(2,1fr); } }
+  .stat { background: var(--surface2); border-radius: 12px; padding: 1rem 1.2rem; }
+  .stat-label { font-size: 11px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .stat-value { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--accent); }
+  .stat-sub { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 2px; }
+
+  /* Feature tags */
+  .feat-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .feat-tag {
+    background: var(--accent-light); border: 1px solid #e8c898;
+    color: var(--accent-dark); font-family: var(--mono); font-size: 12px;
+    padding: 4px 10px; border-radius: 6px;
+  }
+
+  /* Predict form */
+  .predict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media(max-width:600px){ .predict-grid { grid-template-columns: 1fr; } }
+
+  /* Result box */
+  .result-box { border-radius: 14px; padding: 1.8rem; text-align: center; margin-top: 1.5rem; }
+  .result-box.default { background: var(--red-light); border: 1.5px solid #f0b0b0; }
+  .result-box.no-default { background: var(--green-light); border: 1.5px solid #b0d8c0; }
+  .result-emoji { font-size: 48px; margin-bottom: 10px; }
+  .result-label { font-family: var(--serif); font-size: 28px; margin-bottom: 6px; }
+  .result-sub { font-size: 14px; color: var(--muted); font-family: var(--mono); }
+  .result-conf { display: inline-block; margin-top: 12px; background: rgba(0,0,0,0.07); border-radius: 20px; padding: 4px 14px; font-family: var(--mono); font-size: 13px; }
+
+  /* Two col */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media(max-width:700px){ .two-col { grid-template-columns: 1fr; } }
+
+  /* scrollbar */
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-thumb { background: #3a3028; border-radius: 2px; }
+
+  /* Spinner */
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Fade in */
+  .fade-in { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Info box */
+  .info-box { background: var(--accent-light); border: 1px solid #e8c898; border-radius: 10px; padding: 0.9rem 1.1rem; font-size: 13px; color: var(--accent-dark); font-family: var(--mono); margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Step Indicator ────────────────────────────────────────────
+function StepBar({ step }) {
+  const steps = ['Configure', 'Train Model', 'Predict'];
+  return (
+    <div className="steps-bar">
+      {steps.map((s, i) => (
+        <React.Fragment key={i}>
+          <div className="step-item">
+            <div className={`step-circle ${step === i ? 'active' : step > i ? 'done' : ''}`}>
+              {step > i ? '✓' : i + 1}
+            </div>
+            <span className={`step-label ${step === i ? 'active' : ''}`}>{s}</span>
+          </div>
+          {i < steps.length - 1 && <div className="step-connector" />}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+// ── Step 1: Configure ─────────────────────────────────────────
+function ConfigStep({ onStart }) {
+  const [numBees, setNumBees]     = useState(10);
+  const [iters, setIters]         = useState(20);
+  const [limit, setLimit]         = useState(5);
+  const [targetCol, setTargetCol] = useState('default_payment_next_month');
+  const [file, setFile]           = useState(null);
+  const fileRef = useRef();
+
+  return (
+    <div className="fade-in">
+      <div className="two-col">
+        <div className="card">
+          <div className="card-title">⚙ Algorithm settings</div>
+          <div className="field">
+            <label>Number of bees</label>
+            <div className="range-row">
+              <input type="range" min="6" max="30" step="2" value={numBees}
+                onChange={e => setNumBees(+e.target.value)} style={{flex:1}} />
+              <span className="range-val">{numBees}</span>
+            </div>
+          </div>
+          <div className="field">
+            <label>Iterations</label>
+            <div className="range-row">
+              <input type="range" min="5" max="50" value={iters}
+                onChange={e => setIters(+e.target.value)} style={{flex:1}} />
+              <span className="range-val">{iters}</span>
+            </div>
+          </div>
+          <div className="field">
+            <label>Scout limit (trial reset)</label>
+            <div className="range-row">
+              <input type="range" min="3" max="15" value={limit}
+                onChange={e => setLimit(+e.target.value)} style={{flex:1}} />
+              <span className="range-val">{limit}</span>
+            </div>
+          </div>
+          <div style={{background:'var(--surface2)',borderRadius:10,padding:'0.8rem 1rem',marginTop:'0.5rem'}}>
+            <div style={{fontSize:11,fontFamily:'var(--mono)',color:'var(--muted)',marginBottom:6,letterSpacing:1}}>FITNESS FORMULA</div>
+            <div style={{fontFamily:'var(--mono)',fontSize:13,color:'var(--accent-dark)'}}>
+              fitness = 0.9 × accuracy<br/>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 0.1 × (1 − feat_ratio)
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-title">📁 Dataset</div>
+          <div className="field">
+            <label>Target column name</label>
+            <input type="text" value={targetCol} onChange={e => setTargetCol(e.target.value)} />
+          </div>
+          <div className="upload-zone" onClick={() => fileRef.current.click()}>
+            <div className="upload-icon">📄</div>
+            <div className="upload-text">Click to upload CSV dataset</div>
+            <div className="upload-name">{file ? file.name : 'No file chosen — will use local CSV'}</div>
+            <input ref={fileRef} type="file" accept=".csv" style={{display:'none'}}
+              onChange={e => setFile(e.target.files[0])} />
+          </div>
+          <div style={{marginTop:'1rem',fontSize:12,fontFamily:'var(--mono)',color:'var(--muted)'}}>
+            If no file is uploaded, the server will look for<br/>
+            <span style={{color:'var(--accent)'}}>cleaned_credit_card_data.csv</span> in the project folder.
+          </div>
+        </div>
+      </div>
+
+      <div style={{textAlign:'center',marginTop:'1rem'}}>
+        <button className="btn btn-primary" style={{fontSize:15,padding:'13px 40px'}}
+          onClick={() => onStart({ numBees, iters, limit, targetCol, file })}>
+          🐝 &nbsp; Start Training
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Step 2: Training ──────────────────────────────────────────
+function TrainStep({ config, onDone }) {
+  const [logs, setLogs]       = useState([]);
+  const [progress, setProgress] = useState(0);
+  const [done, setDone]       = useState(false);
+  const [result, setResult]   = useState(null);
+  const chartRef              = useRef(null);
+  const chartInstance         = useRef(null);
+  const logRef                = useRef(null);
+
+  useEffect(() => {
+    const formData = new FormData();
+    formData.append('num_bees',   config.numBees);
+    formData.append('iterations', config.iters);
+    formData.append('limit',      config.limit);
+    formData.append('target_col', config.targetCol);
+    if (config.file) formData.append('csvfile', config.file);
+
+    const controller = new AbortController();
+    let doneIters = 0;
+
+    fetch('/run-abc', { method: 'POST', body: formData, signal: controller.signal })
+      .then(res => {
+        const reader = res.body.getReader();
+        const dec    = new TextDecoder();
+        let buf = '';
+
+        function read() {
+          reader.read().then(({ done: d, value }) => {
+            if (d) return;
+            buf += dec.decode(value, { stream: true });
+            const parts = buf.split('\n\n');
+            buf = parts.pop();
+            for (const part of parts) {
+              if (!part.startsWith('data:')) continue;
+              try {
+                const evt = JSON.parse(part.slice(5).trim());
+                if (evt.type === 'log') {
+                  setLogs(l => [...l, evt.msg]);
+                  if (evt.msg.includes('Iteration')) {
+                    doneIters++;
+                    setProgress(Math.round((doneIters / config.iters) * 100));
+                  }
+                  if (logRef.current) logRef.current.scrollTop = 9999;
+                }
+                if (evt.type === 'done') {
+                  setResult(evt.data);
+                  setDone(true);
+                  setProgress(100);
+                }
+              } catch(e) {}
+            }
+            read();
+          });
+        }
+        read();
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, []);
+
+  // Draw chart when result arrives
+  useEffect(() => {
+    if (!result || !chartRef.current) return;
+    if (chartInstance.current) chartInstance.current.destroy();
+    chartInstance.current = new Chart(chartRef.current, {
+      type: 'line',
+      data: {
+        labels: result.history.map(h => h.iteration),
+        datasets: [{
+          label: 'Fitness',
+          data: result.history.map(h => h.fitness),
+          borderColor: '#c17f3e',
+          backgroundColor: 'rgba(193,127,62,0.08)',
+          tension: 0.4, pointRadius: 3, fill: true
+        }, {
+          label: 'Feature ratio',
+          data: result.history.map(h => +(h.features / result.total_features).toFixed(3)),
+          borderColor: '#2d7a4f',
+          tension: 0.4, pointRadius: 2, fill: false,
+          yAxisID: 'y2'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { font: { family: 'DM Mono', size: 11 }, color: '#7a7068' } } },
+        scales: {
+          x: { ticks: { font: { family: 'DM Mono', size: 10 }, color: '#7a7068' }, grid: { color: '#e2ddd6' } },
+          y: { ticks: { font: { family: 'DM Mono', size: 10 }, color: '#7a7068' }, grid: { color: '#e2ddd6' } },
+          y2: { position: 'right', ticks: { font: { family: 'DM Mono', size: 10 }, color: '#2d7a4f' }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  }, [result]);
+
+  return (
+    <div className="fade-in">
+      <div className="progress-wrap">
+        <div className="progress-top">
+          <span className="progress-label">{done ? 'Training complete!' : 'Training model...'}</span>
+          <span className="progress-pct">{progress}%</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-bar" style={{width: progress + '%'}} />
+        </div>
+      </div>
+
+      <div className="terminal">
+        <div className="terminal-bar">
+          <div className="dot r" /><div className="dot y" /><div className="dot g" />
+          <span className="terminal-title">abc_runner.py — live output</span>
+        </div>
+        <div className="terminal-body" ref={logRef}>
+          {logs.map((l, i) => (
+            <div key={i} className={l.includes('Iteration') ? 'log-iter' : l.includes('⚠') ? 'log-warn' : ''}>
+              {'> '}{l}
+            </div>
+          ))}
+          {!done && <div style={{color:'#c8b99a',opacity:0.5}}>{'> '}■</div>}
+        </div>
+      </div>
+
+      {result && (
+        <div className="fade-in">
+          <div className="stats-grid">
+            <div className="stat">
+              <div className="stat-label">Accuracy</div>
+              <div className="stat-value green">{result.accuracy}%</div>
+              <div className="stat-sub">Logistic Regression</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">Features kept</div>
+              <div className="stat-value amber">{result.selected_indices.length}</div>
+              <div className="stat-sub">out of {result.total_features}</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">Removed</div>
+              <div className="stat-value">{result.num_removed}</div>
+              <div className="stat-sub">{(result.num_removed/result.total_features*100).toFixed(0)}% reduction</div>
+            </div>
+            <div className="stat">
+              <div className="stat-label">Iterations</div>
+              <div className="stat-value">{config.iters}</div>
+              <div className="stat-sub">ABC cycles</div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-title">Selected features</div>
+            <div className="feat-tags">
+              {result.selected_names.map((n, i) => <span key={i} className="feat-tag">{n}</span>)}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-title">Fitness over iterations</div>
+            <canvas ref={chartRef} height="100" />
+          </div>
+
+          <div style={{textAlign:'center'}}>
+            <button className="btn btn-green" style={{fontSize:15,padding:'13px 40px'}}
+              onClick={() => onDone(result)}>
+              Predict Customer Default →
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Step 3: Predict ───────────────────────────────────────────
+function PredictStep({ result, config }) {
+  const [values, setValues]       = useState({});
+  const [prediction, setPrediction] = useState(null);
+  const [loading, setLoading]     = useState(false);
+  const [error, setError]         = useState('');
+
+  const handleChange = (name, val) => setValues(v => ({ ...v, [name]: val }));
+
+  const handlePredict = async () => {
+    const vals = result.selected_names.map(n => parseFloat(values[n] || 0));
+    setLoading(true); setError(''); setPrediction(null);
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          values,
+          selected_indices: result.selected_indices,
+          feature_names:    result.feature_names,
+          scaler_mean:      result.scaler_mean,
+          scaler_std:       result.scaler_std,
+          target_col:       config.targetCol
+        })
+      });
+      const data = await res.json();
+      if (data.error) { setError(data.error); }
+      else { setPrediction(data); }
+    } catch(e) { setError('Server error: ' + e.message); }
+    setLoading(false);
+  };
+
+  const isOneHot = name => name.includes('_') &&
+    (name.startsWith('SEX_') || name.startsWith('EDUCATION_') || name.startsWith('MARRIAGE_'));
+
+  return (
+    <div className="fade-in">
+      <div className="info-box">
+        The ABC algorithm selected <strong>{result.selected_names.length}</strong> features out of {result.total_features}.
+        Enter the customer's values below to predict whether they will default.
+      </div>
+
+      <div className="card">
+        <div className="card-title">Customer details</div>
+        <div className="predict-grid">
+          {result.selected_names.map(name => (
+            <div className="field" key={name}>
+              <label>{
+                  name === 'MARRIAGE_married' ? 'Is the customer Married? (0=No, 1=Yes)' :
+                  name === 'MARRIAGE_single'  ? 'Is the customer Single? (0=No, 1=Yes)' :
+                  name === 'MARRIAGE_others'  ? 'Is the customer Divorced/Widowed? (0=No, 1=Yes)' :
+                  name === 'SEX_male'         ? 'Is the customer Male? (0=No, 1=Yes)' :
+                  name === 'SEX_female'       ? 'Is the customer Female? (0=No, 1=Yes)' :
+                  name === 'EDUCATION_university'     ? 'Education: University? (0=No, 1=Yes)' :
+                  name === 'EDUCATION_graduate school'? 'Education: Graduate School? (0=No, 1=Yes)' :
+                  name === 'EDUCATION_high school'    ? 'Education: High School? (0=No, 1=Yes)' :
+                  name === 'PAY_0'      ? 'Last Month Payment Status (-1=Paid, 0=Minimum, 1+=Late)' :
+                  name === 'LIMIT_BAL'  ? 'Credit Limit (₹)' :
+                  name === 'BILL_AMT1'  ? 'Bill Amount Month 1 (₹)' :
+                  name === 'BILL_AMT2'  ? 'Bill Amount Month 2 (₹)' :
+                  name === 'BILL_AMT3'  ? 'Bill Amount Month 3 (₹)' :
+                  name === 'PAY_AMT1'   ? 'Amount Paid Month 1 (₹)' :
+                  name === 'PAY_AMT2'   ? 'Amount Paid Month 2 (₹)' :
+                  name === 'AGE'        ? 'Customer Age (years)' :
+                  name
+              }</label>
+              {isOneHot(name) ? (
+                <select value={values[name] || '0'} onChange={e => handleChange(name, e.target.value)}>
+                  <option value="0">0 — No</option>
+                  <option value="1">1 — Yes</option>
+                </select>
+              ) : (
+                <input type="number" placeholder="Enter value"
+                  value={values[name] || ''}
+                  onChange={e => handleChange(name, e.target.value)} />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {error && <div style={{color:'var(--red)',fontFamily:'var(--mono)',fontSize:13,marginBottom:'1rem'}}>{error}</div>}
+
+        <button className="btn btn-primary" disabled={loading} onClick={handlePredict}
+          style={{width:'100%',justifyContent:'center',fontSize:15,padding:'13px'}}>
+          {loading ? <><div className="spinner" />&nbsp;Predicting...</> : '🔮  Predict Default'}
+        </button>
+      </div>
+
+      {prediction && (
+        <div className={`result-box fade-in ${prediction.prediction === 1 ? 'default' : 'no-default'}`}>
+          <div className="result-emoji">{prediction.prediction === 1 ? '⚠️' : '✅'}</div>
+          <div className="result-label">
+            {prediction.prediction === 1 ? 'Customer Will NOT Pay' : 'Customer Will Pay On Time'}
+          </div>
+          <div className="result-sub">
+            {prediction.prediction === 1
+              ? 'This customer will likely MISS their credit card payment. Bank should be cautious.'
+              : 'This customer will likely PAY their bill on time. Bank can trust them.'}
+          </div>
+          <div className="result-conf">
+            Confidence: {(Math.max(...prediction.probability) * 100).toFixed(1)}%
+          </div>
+          <div style={{marginTop:'1rem'}}>
+            <button className="btn btn-outline" onClick={() => setPrediction(null)}
+              style={{fontSize:13,padding:'8px 20px'}}>
+              Predict another customer
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card" style={{marginTop:'1.5rem'}}>
+        <div className="card-title">Summary</div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,fontFamily:'var(--mono)',fontSize:13}}>
+          {[
+            ['Model', 'Logistic Regression'],
+            ['Accuracy', result.accuracy + '%'],
+            ['Total features', result.total_features],
+            ['Selected features', result.selected_names.length],
+            ['Features removed', result.num_removed],
+            ['Reduction', (result.num_removed/result.total_features*100).toFixed(0) + '%']
+          ].map(([k,v]) => (
+            <div key={k} style={{display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:'1px solid var(--border)'}}>
+              <span style={{color:'var(--muted)'}}>{k}</span>
+              <span style={{color:'var(--text)',fontWeight:500}}>{v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── App Root ──────────────────────────────────────────────────
+function App() {
+  const [step, setStep]     = useState(0);
+  const [config, setConfig] = useState(null);
+  const [result, setResult] = useState(null);
+
+  const handleStart = (cfg) => { setConfig(cfg); setStep(1); };
+  const handleDone  = (res) => { setResult(res);  setStep(2); };
+
+  return (
+    <>
+      <nav>
+        <div className="nav-brand">
+          <span className="nav-bee">🐝</span>
+          <span className="nav-title">ABC Credit Predictor</span>
+        </div>
+        <div className="nav-steps">
+          {['Configure','Train','Predict'].map((s,i) => (
+            <div key={i} className={`nav-step ${step===i?'active':step>i?'done':''}`}>{s}</div>
+          ))}
+        </div>
+      </nav>
+
+      <div className="page">
+        <div className="hero">
+          <div className="hero-eyebrow">ML Project · ABC Algorithm</div>
+          <h1>Credit Card<br/><em>Default Predictor</em></h1>
+          <p>Train an Artificial Bee Colony model to select the best features, then predict whether a customer will default on their payment.</p>
+        </div>
+
+        <StepBar step={step} />
+
+        {step === 0 && <ConfigStep onStart={handleStart} />}
+        {step === 1 && <TrainStep config={config} onDone={handleDone} />}
+        {step === 2 && <PredictStep result={result} config={config} />}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
